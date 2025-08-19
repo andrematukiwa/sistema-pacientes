@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Pacientes</title>
+    <link rel="stylesheet" href="/Style.css">
+</head>
+<body>
+
+<div class="header">
+    <h1>Lista de Pacientes</h1>
+    <button class="add-btn" onclick="window.location.href='/cadastrar'">
+        ➕ Adicionar Paciente
+    </button>
+</div>
+
+<div class="search-container">
+    <input type="text" id="campoBusca" placeholder="Buscar paciente por nome...">
+    <button id="btnBuscar">🔍</button>
+</div>
+
+<div id="listaPacientes"></div>
+
+<script>
+    function normalize(text) {
+      return text
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    async function carregarPacientes(filtro = "") {
+      try {
+        const response = await fetch("http://localhost:8080/api/pacientes");
+        let pacientes = await response.json();
+
+        if (filtro) {
+          const filtroNormalizado = normalize(filtro);
+          pacientes = pacientes.filter(p =>
+            normalize(p.nome).includes(filtroNormalizado) ||
+            normalize(p.sobrenome || "").includes(filtroNormalizado)
+          );
+        }
+
+        renderPacientes(pacientes);
+      } catch (error) {
+        console.error("Erro ao carregar pacientes:", error);
+      }
+    }
+
+    function renderPacientes(pacientes) {
+      const lista = document.getElementById("listaPacientes");
+      lista.innerHTML = "";
+
+      if (pacientes.length === 0) {
+        lista.innerHTML = "<p>Nenhum paciente encontrado.</p>";
+        return;
+      }
+
+      pacientes.forEach(p => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <h3>${p.nome}</h3>
+          <p><strong>Telefone:</strong> ${p.telefone || "-"}</p>
+          <p><strong>Motivo:</strong> ${p.motivo || "-"}</p>
+          <p><strong>Criado em:</strong> ${new Date(p.dataCriacao).toLocaleString() || "N/A"}</p>
+          <p><strong>Última atualização:</strong> ${new Date(p.dataAtualizacao).toLocaleString() || "N/A"}</p>
+          <div class="actions">
+            <button class="edit-btn" onclick="editarPaciente(${p.id})">Editar</button>
+            <button class="confirm-btn" onclick="confirmarPresencaComPopUp(${p.id})">Confirmar Presença</button>
+          </div>
+        `;
+        lista.appendChild(card);
+      });
+    }
+
+function editarPaciente(id) {
+    window.location.href = `/editar/${id}`;
+}
+
+    // Nova função que exibe o pop-up de confirmação
+    function confirmarPresencaComPopUp(id) {
+        if (confirm("Tem certeza que deseja confirmar a presença deste paciente?")) {
+            confirmarPresenca(id); // Chama a função que faz a requisição se o usuário clicar em OK
+        }
+    }
+
+    // A função original, agora chamada apenas após a confirmação
+    async function confirmarPresenca(id) {
+      await fetch(`http://localhost:8080/api/pacientes/${id}/confirmar`, {
+        method: "PUT"
+      });
+      carregarPacientes(document.getElementById("campoBusca").value);
+    }
+
+    document.getElementById("campoBusca").addEventListener("input", function() {
+      carregarPacientes(this.value);
+    });
+
+    document.getElementById("btnBuscar").addEventListener("click", function() {
+      carregarPacientes(document.getElementById("campoBusca").value);
+    });
+
+    carregarPacientes();
+</script>
+</body>
+</html>

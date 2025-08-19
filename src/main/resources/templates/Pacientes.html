@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Lista de Pacientes</title>
+</head>
+<body>
+<h1>Pacientes</h1>
+<table border="1">
+    <tr>
+        <th>ID</th><th>Nome</th><th>Telefone</th><th>Motivo</th>
+    </tr>
+    <tr th:each="p : ${pacientes}">
+        <td th:text="${p.id}"></td>
+        <td th:text="${p.nome}"></td>
+        <td th:text="${p.telefone}"></td>
+        <td th:text="${p.motivo}"></td>
+    </tr>
+</table>
+</body>
+</html>

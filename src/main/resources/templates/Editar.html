@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar Paciente</title>
+    <link rel="stylesheet" href="/Style.css">
+</head>
+<body>
+<div class="container">
+    <h2>Editar Paciente</h2>
+    <form id="formEditar">
+        <fieldset>
+            <legend>Informações do Paciente</legend>
+
+            <div class="form-group">
+                <label for="nome">Nome:</label>
+                <input type="text" id="nome" name="nome" required>
+            </div>
+
+            <div class="form-group">
+                <label for="telefone">Telefone:</label>
+                <input type="text" id="telefone" name="telefone" required>
+            </div>
+
+            <div class="form-group">
+                <label for="motivo">Motivo:</label>
+                <textarea id="motivo" name="motivo" rows="4" required></textarea>
+            </div>
+
+            <button type="submit" class="btn-salvar">Salvar Alterações</button>
+        </fieldset>
+    </form>
+    <a href="/listar">Ver lista de pacientes</a>
+</div>
+
+<script>
+    // Função para extrair o ID do paciente da URL (funciona com /editar/{id})
+    function getPacienteIdFromUrl() {
+        const path = window.location.pathname; // Exemplo: "/editar/3"
+        const pathParts = path.split('/');      // Exemplo: ["", "editar", "3"]
+
+        // O ID deve ser a última parte da URL
+        const id = pathParts[pathParts.length - 1];
+
+        // Verifica se o ID é um número válido antes de retornar
+        if (!isNaN(id)) {
+            return id;
+        }
+        return null;
+    }
+
+    // Carrega o ID do paciente usando a nova função
+    const pacienteId = getPacienteIdFromUrl();
+
+    // Função para carregar os dados do paciente
+    async function carregarDadosPaciente(id) {
+      try {
+        const response = await fetch(`http://localhost:8080/api/pacientes/${id}`);
+        if (!response.ok) {
+          throw new Error('Paciente não encontrado!');
+        }
+        const paciente = await response.json();
+
+        // Preenche os campos do formulário com os dados do paciente
+        document.getElementById("nome").value = paciente.nome;
+        document.getElementById("telefone").value = paciente.telefone;
+        document.getElementById("motivo").value = paciente.motivo;
+
+      } catch (error) {
+        console.error("Erro ao carregar dados do paciente:", error);
+        alert("Erro ao carregar os dados do paciente para edição.");
+      }
+    }
+
+    // Carrega os dados do paciente se um ID estiver presente na URL
+    if (pacienteId) {
+      carregarDadosPaciente(pacienteId);
+    } else {
+      alert("ID do paciente não especificado na URL.");
+    }
+
+    // Lógica para salvar os dados editados
+    document.getElementById("formEditar").addEventListener("submit", async function(e){
+      e.preventDefault();
+
+      const paciente = {
+        nome: document.getElementById("nome").value,
+        telefone: document.getElementById("telefone").value,
+        motivo: document.getElementById("motivo").value
+      };
+
+      const resp = await fetch(`http://localhost:8080/api/pacientes/${pacienteId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(paciente)
+      });
+
+      if (resp.ok) {
+        alert("Dados do paciente salvos com sucesso!");
+      } else {
+        alert("Erro ao salvar as alterações!");
+      }
+    });
+</script>
+</body>
+</html>
